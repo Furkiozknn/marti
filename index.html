@@ -669,6 +669,7 @@
     if (G.kind === 'gl' && kind !== 'gl') return;
     G.kind = kind; G.lang = G.lang || lang || pick();
     if (!G.box) {
+      try { var ft = document.getElementById('fatal'); if (ft) ft.style.display = 'none'; } catch (e) {} // one notice only: the 10 s watchdog text yields to this box
       var w = document.createElement('div'); w.id = 'glGuard'; w.className = C.wrap; w.setAttribute('role', 'alert');
       w.style.cssText = 'display:flex;position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483000;align-items:center;justify-content:center;padding:14px;overflow:auto;' + (C.bg || '');
       w.innerHTML = '<div class="' + C.card + '" style="' + (C.cardStyle || '') + '"><h2 style="' + (C.h2 || '') + '"></h2><p style="margin:10px 0 16px;line-height:1.45;' + (C.p || '') + '"></p>' +
@@ -1220,6 +1221,10 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   box-shadow: 0 0 0 5px rgba(252, 163, 17, 0.35);
 }
 
+/* arena-kit accessibility gear: 44 px touch target (kit default is 40) */
+html .arena-gear { width: 44px; height: 44px; line-height: 44px; }
+/* mouse + keyboard devices dive with Space / mouse hold; the on-screen dive button is for touch only */
+@media (hover: hover) and (pointer: fine) { html #bDive { display: none; } }
 /* Dedicated Dive Action Trigger (Ergonomic Touch / Hold Trigger) */
 #bDive {
   position: absolute;
@@ -2240,7 +2245,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 <script>
 // CDN watchdog: if Three.js (jsDelivr) cannot load, the module never runs. Show a message instead of a dead Start button.
 setTimeout(function () {
-  if (window.martiBoot) return;
+  if (window.martiBoot || (window.__glGuard && window.__glGuard.box)) return;
   var f = document.getElementById('fatal');
   f.style.display = 'flex';
   f.textContent = 'Could not load the game (network or blocked CDN). Check your connection and reload. · Oyun yüklenemedi (ağ ya da engellenen CDN). Bağlantını kontrol edip sayfayı yenile.';
@@ -2288,7 +2293,8 @@ const TAU = Math.PI * 2;
 
 const LS = {
   get(k, f) { try { const v = localStorage.getItem(k); return v == null ? f : JSON.parse(v); } catch (e) { return f; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked: ignore */ } },
+  // the ?auto bot (and ?nosave / ?demo) never writes to the player's save; in-memory state still works
+  set(k, v) { if (FLAG.auto || Q.has('nosave') || Q.has('demo')) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked: ignore */ } },
 };
 
 function showErr(e) {
@@ -2533,6 +2539,9 @@ if (LS.get(KEY.save, null) === null && LS.get('marti.missions', null)) LS.set(KE
 // One save record: the daily missions (date, p, done) and what lasts across runs (chick feeds, hints seen, fact index).
 const META = Object.assign({ chick: 0, hints: {}, factIdx: 0, ach: {} }, LS.get(KEY.save, null) || {});
 if (!META.ach || typeof META.ach !== 'object') META.ach = {};
+if (!META.hints || typeof META.hints !== 'object') META.hints = {};
+if (!Number.isFinite(META.chick) || META.chick < 0) META.chick = 0; // a damaged save must not reach innerHTML as text/markup
+if (!Number.isFinite(META.factIdx) || META.factIdx < 0) META.factIdx = 0;
 if (SET.lang !== 'tr' && SET.lang !== 'en') SET.lang = browserLang; // a stored unknown language would break I18N[LANG]
 const saveSettings = () => LS.set(KEY.settings, SET);
 saveSettings();
@@ -3210,7 +3219,8 @@ function loadAssets() {
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     SPR[name] = t;
-  }).catch((err) => console.warn('[marti] sprite not loaded, using the procedural look:', name, (err && err.message) || err));
+  }).catch((err) => console.warn('[marti] sprite not loaded, using the procedural look:', name, (err && err.message) || err))
+    .finally(() => { assetsLoaded++; renderStartButton(); }); // sprites count too, so the counter ends at the same moment the button unlocks
   return Promise.all([...MODEL_FILES.map(one), ...SPR_FILES.map(tex)]);
 }
 // Swaps in the models that loaded (only those).
@@ -4997,7 +5007,7 @@ function applyLang() {
 function renderStartButton() {
   const b = $('#bStart');
   b.disabled = !assetsReady;
-  b.textContent = assetsReady ? tx('start') : tx('loading', { n: assetsLoaded, m: MODEL_FILES.length });
+  b.textContent = assetsReady ? tx('start') : tx('loading', { n: assetsLoaded, m: MODEL_FILES.length + SPR_FILES.length });
 }
 // "12/60", or "1234/3000 m" for the distance mission (rounded).
 function missionProgress(id) {
@@ -5011,7 +5021,7 @@ function renderMissionList() {
 }
 function renderHighList() {
   const h = HIGHS;
-  $('#highList').innerHTML = h.length ? h.map((r) => '<li><span>' + r.s + '</span><span>' + r.d + ' m · ' + r.n + ' ' + SIMIT_SVG + '</span></li>').join('') : '<li><span>—</span></li>';
+  $('#highList').innerHTML = h.length ? h.map((r) => '<li><span>' + (+r.s || 0) + '</span><span>' + (+r.d || 0) + ' m · ' + (+r.n || 0) + ' ' + SIMIT_SVG + '</span></li>').join('') : '<li><span>—</span></li>';
   $('#bestLine').textContent = h.length ? tx('bestLine', { n: h[0].s }) : '';
 }
 function renderOverMissions() {
@@ -5162,8 +5172,10 @@ function updateHud(dt) {
   $('#stBar').style.transform = 'scaleX(' + clamp(S.stamina / 100, 0, 1).toFixed(3) + ')';
   if ($('#carry').dataset.k !== String(S.carried)) { $('#carry').dataset.k = String(S.carried); $('#carry').innerHTML = SIMIT_SVG.repeat(S.carried); }
   if (playing) renderChips();
-  if (msDirty && S.state === 'playing' && Math.random() < 0.5) missionsFlush();
+  // write the save at most about once per second (was: coin flip every 0.1 s); no Math.random in the visual layer
+  if (msDirty && S.state === 'playing') { if (++flushTick >= 10) { flushTick = 0; missionsFlush(); } } else flushTick = 0;
 }
+let flushTick = 0;
 function updateDebug() {
   if (!FLAG.debug) return;
   const lines = [
@@ -5349,6 +5361,7 @@ click('#bSetT', openSettings);
 click('#bSetP', openSettings);
 click('#bSet', () => { if (S.state === 'playing') togglePause(); openSettings(); });
 const bDiveBtn = $('#bDive');
+let diveBtnT = 0;
 if (bDiveBtn) {
   bDiveBtn.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
@@ -5356,12 +5369,14 @@ if (bDiveBtn) {
     if (S.state === 'playing') {
       isDiveZoneActive = true;
       S.diveHold = true;
+      diveBtnT = performance.now();
       bDiveBtn.classList.add('active');
     }
   });
   const endDiveBtn = (e) => {
     e.stopPropagation();
-    if (S.state === 'playing' && S.diveHold) {
+    // only a quick tap earns the short extra dive; a held press already dived for as long as it was held
+    if (S.state === 'playing' && S.diveHold && performance.now() - diveBtnT < 250) {
       S.diveTimer = 0.7;
     }
     S.diveHold = false;
@@ -5407,7 +5422,7 @@ $('#fatal').style.display = 'none'; // the module runs, so the CDN watchdog mess
 missionsLoad();
 applyLang();
 renderLives();
-if (window.Arena && Arena.portal && Arena.portal.name !== 'none') $('#titleHub').classList.add('hidden'); // portals: no cross-promotion (same rule as the end card)
+if (window.Arena && Arena.portal && Arena.portal.name !== 'none') { $('#titleHub').classList.add('hidden'); $('#bOther').classList.add('hidden'); } // portals: no cross-promotion (title hub and end-card "other game" button)
 setScreen('title');
 // arena-kit: accessibility button bottom-right (that corner holds no game controls); a run pauses when it is opened
 if (window.Arena) {

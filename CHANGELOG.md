@@ -1,5 +1,22 @@
 # Değişiklik günlüğü
 
+## v2.1.1 · Aralık 2026
+
+Kararlılık güncellemesi. Oynanış, denge ve kayıt anahtarları değişmedi.
+
+### Düzeltmeler
+- **Dalış düğmesi:** Düğmeyi basılı tutup bırakınca martı fazladan 0,7 sn daha dalıyordu; artık yalnızca kısa dokunuş bu ek dalışı verir.
+- **Yükleme sayacı:** Sayaç, 3 sprite dosyasını da sayar; "9/9" görünüp düğmenin kilitli kalması giderildi.
+- **Yükleme hatası:** 10. ve 20. saniyede üst üste iki uyarı kutusu açılmıyor, tek kutu gösteriliyor.
+- **Kayıt yalıtımı:** `?auto` / `?nosave` / `?demo` açılışları yerel kayda hiçbir şey yazmaz.
+- **Bozuk kayıt:** Hasarlı `localStorage` değerleri menüde güvenli sayıya çevrilir.
+- Portal sürümlerinde koşu sonu kartındaki "Başka oyun" düğmesi gizlenir.
+
+### Cila
+- Erişilebilirlik (♿) düğmesi 44 px dokunma hedefi oldu.
+- Fare ve klavye kullanan cihazlarda ekrandaki dalış düğmesi gizlenir (Boşluk ya da fare basılı tutma çalışır); dokunmatik cihazlarda görünür.
+- Görev kaydı en çok saniyede bir yazılır (oyun içi gereksiz depolama yazımı azaldı).
+
 ## v2.1 · Kasım 2026
 
 Bakım ve yenilik güncellemesi. Oyunun adresi, kayıt verisi (`arena.marti.*`) ve oynanış değişmedi; eski kayıtlarla açılır.
