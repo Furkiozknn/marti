@@ -1,5 +1,16 @@
 # Değişiklik günlüğü
 
+## v2.2 · Aralık 2026
+
+Oynanış turu. Mevcut modların dengesi, puanlaması ve bulmaca/rota üretimi değişmedi; yeni özellikler ekleme olarak geldi.
+
+### Yenilikler
+- **İstatistikler:** Yenilikler penceresinde toplam koşu, simit, balık, mesafe, uçuş süresi, en iyi kombo, en büyük sürü ve en uzun mesafe. Yeni kayıt anahtarı `arena.marti.stats`; sayaçlar bu sürümden itibaren işler, en uzun mesafe mevcut top-5 kaydından doldurulur. `?auto` botu yazmaz; ödüllü devamda ilk bitiş geri alınır, devam eden koşu bir kez sayılır.
+- **Mesafe rekoru:** Kayıtlı en uzun mesafen 300 m veya üstündeyse onu geçtiğin an bildirim, ses ve küçük bir efekt gelir (azaltılmış harekette yalnızca bildirim ve ses). Koşu bitiş kartında "Rekora N puan kaldı" ve mesafe rekorun görünür.
+- **Hızlı yeniden başlama:** `R` tuşu koşu sırasında, duraklatmada ve koşu bitiş kartında koşuyu hemen yeniden başlatır (günlük koşu aynı günlük olarak yeniden başlar).
+- **Görev ilerleme çubuğu:** Ana menüdeki günlük görev satırlarının arkasında ilerleme çubuğu dolar (yüksek kontrastta daha belirgin).
+- Yeni metinler TR ve EN eklendi; sürüm etiketi "v2.2 · Aralık 2026".
+
 ## v2.1.1 · Aralık 2026
 
 Kararlılık güncellemesi. Oynanış, denge ve kayıt anahtarları değişmedi.

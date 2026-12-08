@@ -73,6 +73,7 @@
 - **Near-miss bonuses:** Passing a hull, a mast, a kite, or a cable closely scores +25.
 - **Late-run ramp:** After three minutes storm clouds come more often, kites fly in pairs, hostile flocks are 20% faster, and a gust is announced two seconds before it pushes the gull.
 - **Daily missions & scoring:** Three missions are generated every day (such as a 10 combo in one run or a target distance), and your top 5 runs are kept in browser storage.
+- **Statistics & distance record:** The What's new window shows lifetime totals (runs, simit, fish, distance, time) and personal bests; you are told in-run when you beat your distance record, and the game-over card shows how many points are left to the high score. Saved under `arena.marti.stats`.
 
 </details>
 
@@ -84,6 +85,7 @@
 | Dive (for fish) | Hold mouse button / tap | Hold `Space` |
 | Start / play again | Start button | `Space` / `Enter` |
 | Pause menu (Resume, Restart, Settings, Main menu) | Pause button | `P` / `Esc` |
+| Quick restart (in a run, paused, or on the game-over card) | Pause menu → Restart | `R` |
 | Mute all sound (restores level) | Speaker button in top bar | `N` |
 | Music / effects / language | Top bar | `M` / `X` / `L` |
 | Fullscreen | Settings menu | `F` |
