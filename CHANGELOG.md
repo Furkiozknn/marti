@@ -1,5 +1,15 @@
 # Değişiklik günlüğü
 
+## v2.3 · Aralık 2026
+
+Karşılaştırma turu. Denge, puanlama ve rota üretimi değişmedi; her şey görüntü/ses/kayıt katmanında ekleme olarak geldi.
+
+### Yenilikler
+- **Düşük enerji uyarısı:** Enerji %25'in altına inince yumuşak çift vuruşlu bir ses (Efekt kaydırıcısına bağlı) ve hafif titreşim (Titreşim anahtarına ve "hareketi azalt"a uyar) gelir; %12'nin altında sıklaşır.
+- **Koşu içi hedef:** Üst bildirim şeridinde günlük görevlerden tamamlanmaya en yakın olanın ilerlemesi ("Hedef · Kombo 7/10") görünür; tamamlanınca satır sıradaki göreve geçer.
+- **Başarım ilerlemesi:** Yenilikler penceresinde kilitli başarımların altında gerçek sayaçlardan ilerleme (Bir kilometre, Boğaz'ı geçtin, Simit sofrası, Kombo ustası, Üç bin); koşu bitiş kartında en yakın başarım tek satırda. `arena.marti.stats` içine `bestSimit` alanı eklendi (eski kayıt uyumlu, en iyi skor kaydından doldurulur).
+- Yeni metinler TR ve EN; sürüm etiketi "v2.3 · Aralık 2026".
+
 ## v2.2 · Aralık 2026
 
 Oynanış turu. Mevcut modların dengesi, puanlaması ve bulmaca/rota üretimi değişmedi; yeni özellikler ekleme olarak geldi.

@@ -2057,6 +2057,10 @@ html .arena-gear { width: 44px; height: 44px; line-height: 44px; }
 html[data-arena-contrast] #missList li { background-image: linear-gradient(90deg, rgba(252, 163, 17, 0.5) var(--p, 0%), transparent var(--p, 0%)); }
 .newach { margin: 8px 0 0; font-size: 14px; font-weight: 700; color: var(--sun-gold); }
 .newach:empty { display: none; }
+.nextach { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: #cbd5e1; }
+.nextach:empty { display: none; }
+.chip.goal { animation: none; font-size: 12px; opacity: 0.92; }
+.achgrid li em { display: block; font-style: normal; font-weight: 700; color: var(--sun-bright); }
 #news .row { margin-top: 16px; }
 @media (max-width: 480px) { .achgrid { grid-template-columns: 1fr; } #news .card { padding: 20px 16px 16px; } }
 
@@ -2226,6 +2230,7 @@ html[data-arena-contrast] #missList li { background-image: linear-gradient(90deg
     <div class="newbest" id="newBest"></div>
     <p class="bestline" id="oGap"></p>
     <p class="newach" id="oAch"></p>
+    <p class="nextach" id="oNext"></p>
     <div class="grid">
       <div><small data-i18n="score">Skor</small><b id="oScore">0</b></div>
       <div><small data-i18n="best">En iyi</small><b id="oBest">0</b></div>
@@ -2495,15 +2500,18 @@ const getSurvivalTip = (cause, idx = 0) => {
 };
 
 // ---------- v2.1: version, news, achievements ----------
-const VERSION = { v: '2.2', tr: 'Aralık 2026', en: 'December 2026' };
+const VERSION = { v: '2.3', tr: 'Aralık 2026', en: 'December 2026' };
 Object.assign(I18N.tr, { news: 'Yenilikler', newsTitle: 'Neler yeni?', achTitle: 'Başarımlar', otherGames: 'Diğer oyunlar', newAch: 'Yeni başarım', beatBest: 'Rekoru geçtin!',
   statsTitle: 'İstatistikler', stRuns: 'Koşu', stSimit: 'Toplam simit', stFish: 'Toplam balık', stDist: 'Toplam mesafe', stTime: 'Uçuş süresi', stMin: 'dk', stCombo: 'En iyi kombo', stFlock: 'En büyük sürü', stBestDist: 'En uzun mesafe',
-  beatDist: 'Mesafe rekorunu geçtin!', toBest: 'Rekora {n} puan kaldı', newDist: 'Yeni mesafe rekoru!', bestDistLine: 'Mesafe rekoru: {d}' });
+  beatDist: 'Mesafe rekorunu geçtin!', toBest: 'Rekora {n} puan kaldı', newDist: 'Yeni mesafe rekoru!', bestDistLine: 'Mesafe rekoru: {d}',
+  nextAch: 'Sıradaki başarım: {a} · {p}', goalChip: 'Hedef · {t} {p}', gmSimit: 'Simit', gmFish: 'Balık', gmDist: 'Mesafe', gmPower: 'Güçlendirme', gmCombo: 'Kombo' });
 Object.assign(I18N.en, { news: 'What’s new', newsTitle: 'What’s new', achTitle: 'Achievements', otherGames: 'More games', newAch: 'New achievement', beatBest: 'New high score!',
   statsTitle: 'Statistics', stRuns: 'Runs', stSimit: 'Total simit', stFish: 'Total fish', stDist: 'Total distance', stTime: 'Time flown', stMin: 'min', stCombo: 'Best combo', stFlock: 'Biggest flock', stBestDist: 'Longest distance',
-  beatDist: 'Distance record beaten!', toBest: '{n} points to the record', newDist: 'New distance record!', bestDistLine: 'Distance record: {d}' });
+  beatDist: 'Distance record beaten!', toBest: '{n} points to the record', newDist: 'New distance record!', bestDistLine: 'Distance record: {d}',
+  nextAch: 'Next achievement: {a} · {p}', goalChip: 'Goal · {t} {p}', gmSimit: 'Simit', gmFish: 'Fish', gmDist: 'Distance', gmPower: 'Power-ups', gmCombo: 'Combo' });
 const NEWS = {
   tr: [
+    'Koşu sırasında en yakın günlük görevin ilerlemesi üstte görünür; enerji azalınca ses ve titreşimle uyarılırsın. Başarımların yanında ilerleme ve bitiş kartında “sıradaki başarım” var.',
     'İstatistikler: toplam koşu, simit, balık, mesafe, süre ve kişisel rekorların bu pencerede.',
     'Mesafe rekorunu geçtiğinde koşu sırasında haber verilir; koşu sonunda rekora kalan puan görünür. Görev satırları ilerleme çubuğu gösterir; R tuşu koşuyu hemen yeniden başlatır.',
     'Başarımlar: 11 yeni rozet. Kazandıkların bu pencerede ve koşu bitişinde görünür.',
@@ -2513,6 +2521,7 @@ const NEWS = {
     'Paylaşım kartı (Twitter görseli, tema rengi) ve 404 sayfası eklendi.',
   ],
   en: [
+    'During a run the closest daily mission shows at the top; low stamina now warns you with a sound and a buzz. Achievements show progress, and the run-over card names the next one.',
     'Statistics: total runs, simit, fish, distance, time and your personal records are in this window.',
     'You are told in-run when you beat your distance record; the run-over card shows the points left to the record. Mission rows show a progress bar; the R key restarts the run at once.',
     'Achievements: 11 new badges. What you earn shows here and on the run-over card.',
@@ -2525,16 +2534,16 @@ const NEWS = {
 // Achievements are checked once per finished run (never for the ?auto bot) and kept in the save record (META.ach: id -> day).
 const ACH_DEFS = [
   { id: 'first', tr: 'İlk uçuş', en: 'First flight', dtr: 'Bir koşuyu bitir', den: 'Finish a run', ok: () => true },
-  { id: 'km1', tr: 'Bir kilometre', en: 'One kilometre', dtr: 'Tek koşuda 1 km uç', den: 'Fly 1 km in one run', ok: (r) => r.dist >= 1000 },
-  { id: 'km3', tr: 'Boğaz’ı geçtin', en: 'Across the strait', dtr: 'Tek koşuda 3 km uç', den: 'Fly 3 km in one run', ok: (r) => r.dist >= 3000 },
-  { id: 'simit25', tr: 'Simit sofrası', en: 'Simit feast', dtr: 'Tek koşuda 25 simit kap', den: 'Snatch 25 simit in one run', ok: (r) => r.simit >= 25 },
+  { id: 'km1', tr: 'Bir kilometre', en: 'One kilometre', dtr: 'Tek koşuda 1 km uç', den: 'Fly 1 km in one run', ok: (r) => r.dist >= 1000, dist: true, prog: () => [STATS.bestDist, 1000] },
+  { id: 'km3', tr: 'Boğaz’ı geçtin', en: 'Across the strait', dtr: 'Tek koşuda 3 km uç', den: 'Fly 3 km in one run', ok: (r) => r.dist >= 3000, dist: true, prog: () => [STATS.bestDist, 3000] },
+  { id: 'simit25', tr: 'Simit sofrası', en: 'Simit feast', dtr: 'Tek koşuda 25 simit kap', den: 'Snatch 25 simit in one run', ok: (r) => r.simit >= 25, prog: () => [STATS.bestSimit, 25] },
   { id: 'fish8', tr: 'Balıkçı martı', en: 'Fisher gull', dtr: 'Tek koşuda 8 balık yakala', den: 'Catch 8 fish in one run', ok: (r) => r.fish >= 8 },
-  { id: 'combo12', tr: 'Kombo ustası', en: 'Combo master', dtr: '12 kombo yap', den: 'Reach a 12 combo', ok: (r) => r.combo >= 12 },
+  { id: 'combo12', tr: 'Kombo ustası', en: 'Combo master', dtr: '12 kombo yap', den: 'Reach a 12 combo', ok: (r) => r.combo >= 12, prog: () => [STATS.combo, 12] },
   { id: 'near6', tr: 'Kıl payı', en: 'Close shave', dtr: 'Tek koşuda 6 yakın geçiş yap', den: 'Make 6 near-misses in one run', ok: () => S.nearMiss >= 6 },
   { id: 'night', tr: 'Gece martısı', en: 'Night gull', dtr: 'Koşuyu geceye kadar sürdür', den: 'Keep a run going into the night', ok: (r) => r.t >= 150 },
   { id: 'chick', tr: 'Yavru büyüdü', en: 'All grown up', dtr: 'Yavruyu genç martı yap', den: 'Raise the chick to a young gull', ok: () => chickStage() === 4 },
   { id: 'daily3', tr: 'Günün üç görevi', en: 'Daily hat-trick', dtr: 'Bir günde 3 görevi tamamla', den: 'Complete all 3 daily missions in a day', ok: () => !!MS && dailyIds().every((id) => MS.done[id]) },
-  { id: 'score3000', tr: 'Üç bin', en: 'Three thousand', dtr: 'Tek koşuda 3000 puan yap', den: 'Score 3000 in one run', ok: (r) => r.score >= 3000 },
+  { id: 'score3000', tr: 'Üç bin', en: 'Three thousand', dtr: 'Tek koşuda 3000 puan yap', den: 'Score 3000 in one run', ok: (r) => r.score >= 3000, prog: () => [bestScore(), 3000] },
 ];
 
 // ---------- settings and saves (arena.marti.*; old marti.* keys are read once and kept) ----------
@@ -4667,6 +4676,7 @@ function gameOver(reason) {
   if (!simming) sfxOver();
   setScreen('over', run, isNew);
   renderOverAch();
+  renderOverNext();
   if (S.newAch.length && !simming) sfxChime(7);
   if (window.Arena && Arena.complete) Arena.complete({ mount: $('#over .card') });   // arena-kit v1.1: marti/complete + one-tap 👍/👎 (nothing on ?auto)
   $('#bCont').classList.toggle('hidden', !canContinue());
@@ -4718,9 +4728,10 @@ function togglePause() {
 let HIGHS = LS.get(KEY.best, []);
 if (!Array.isArray(HIGHS)) HIGHS = [];
 // v2.2 lifetime statistics (own key arena.marti.stats). Counted from this version on; bestDist is seeded from the saved top 5.
-const STATS = Object.assign({ runs: 0, simit: 0, fish: 0, dist: 0, time: 0, combo: 0, flock: 0, bestDist: 0 }, LS.get(KEY.stats, null) || {});
-for (const k of ['runs', 'simit', 'fish', 'dist', 'time', 'combo', 'flock', 'bestDist']) if (!Number.isFinite(STATS[k]) || STATS[k] < 0) STATS[k] = 0;
+const STATS = Object.assign({ runs: 0, simit: 0, fish: 0, dist: 0, time: 0, combo: 0, flock: 0, bestDist: 0, bestSimit: 0 }, LS.get(KEY.stats, null) || {});
+for (const k of ['runs', 'simit', 'fish', 'dist', 'time', 'combo', 'flock', 'bestDist', 'bestSimit']) if (!Number.isFinite(STATS[k]) || STATS[k] < 0) STATS[k] = 0;
 if (!STATS.bestDist) for (const h of HIGHS) STATS.bestDist = Math.max(STATS.bestDist, +h.d || 0);
+if (!STATS.bestSimit) for (const h of HIGHS) STATS.bestSimit = Math.max(STATS.bestSimit, +h.n || 0); // v2.3: progress for the 25-simit achievement
 // Called once per finished run, before the game-over card. The ?auto bot and ?sim never count.
 function statsAdd(run) {
   S.newDist = false; S.statsBefore = null;
@@ -4729,7 +4740,7 @@ function statsAdd(run) {
   S.newDist = STATS.bestDist > 0 && run.dist > STATS.bestDist;
   STATS.runs++; STATS.simit += run.simit || 0; STATS.fish += run.fish || 0; STATS.dist += run.dist || 0; STATS.time += run.t || 0;
   STATS.combo = Math.max(STATS.combo, run.combo || 0); STATS.flock = Math.max(STATS.flock, run.flock || 0);
-  STATS.bestDist = Math.max(STATS.bestDist, run.dist || 0);
+  STATS.bestDist = Math.max(STATS.bestDist, run.dist || 0); STATS.bestSimit = Math.max(STATS.bestSimit, run.simit || 0);
   LS.set(KEY.stats, STATS);
 }
 function bestScore() { return HIGHS.length ? HIGHS[0].s : 0; }
@@ -4927,6 +4938,12 @@ function sfxHit(v) {
   tone('sine', 160, 40, 0.3, 0.5 * v, t);
   noiseSrc(t, 0.18, 0.4 * v, 'lowpass', 500, null, AU.sfx);
 }
+function sfxLowEnergy() {
+  if (!AU.ctx || !AU.on.sfx) return;
+  const t = AU.ctx.currentTime;
+  tone('sine', 95, 55, 0.16, 0.32, t);
+  tone('sine', 85, 50, 0.18, 0.26, t + 0.2);
+}
 function sfxWhoosh() { if (!AU.ctx || !AU.on.sfx) return; noiseSrc(AU.ctx.currentTime, 0.6, 0.3, 'bandpass', 300, 2400, AU.sfx); }
 function sfxSteal() { if (!AU.ctx || !AU.on.sfx) return; tone('sawtooth', 600, 200, 0.25, 0.14); }
 function sfxBoom() {
@@ -5030,6 +5047,7 @@ function applyLang() {
   renderVersion();
   renderNews();
   renderOverAch();
+  renderOverNext();
   renderOverGap();
   if (lastRun) {
     $('#overReason').textContent = deathCauseText(lastRun.deathCause || lastRun.reason);
@@ -5077,6 +5095,19 @@ function renderChips() {
   if (S.combo >= 4) chips.push(['', 'x' + comboMult() + ' · ' + S.combo]);
   if (S.flock > 0) chips.push([S.flock >= FLOCK.BREAK ? 'on' : '', tx('flockChip', { n: S.flock, m: flockMult().toFixed(2) })]);
   if (S.gustWarned && S.t < S.gustAt) chips.push(['on', ARROW(-S.gustDir) + tx('gustChip')]);
+  // v2.3: the daily mission that is closest to done, so the run has a visible next goal (display only)
+  if (MS && !simming) {
+    let g = null, gr = -1;
+    for (const id of dailyIds()) {
+      if (MS.done[id]) continue;
+      const r = Math.min(1, (MS.p[id] || 0) / MISSION_DEFS[id].goal);
+      if (r > gr) { gr = r; g = id; }
+    }
+    if (g) {
+      const v = g === 'dist' ? Math.floor((MS.p[g] || 0) / 50) * 50 : Math.floor(MS.p[g] || 0); // distance in 50 m steps: no constant redraw
+      chips.push(['goal', tx('goalChip', { t: tx('gm' + g[0].toUpperCase() + g.slice(1)), p: v + '/' + MISSION_DEFS[g].goal + (g === 'dist' ? ' ' + tx('m') : '') })]);
+    }
+  }
   const el = $('#chips');
   const sig = chips.map((c) => c[1]).join('|');
   if (el.dataset.sig !== sig) {
@@ -5214,10 +5245,20 @@ function updateHud(dt) {
   $('#stBar').style.transform = 'scaleX(' + clamp(S.stamina / 100, 0, 1).toFixed(3) + ')';
   if ($('#carry').dataset.k !== String(S.carried)) { $('#carry').dataset.k = String(S.carried); $('#carry').innerHTML = SIMIT_SVG.repeat(S.carried); }
   if (playing) renderChips();
+  lowEnergyCue(S.state === 'playing' && !simming && !FLAG.auto && S.stamina > 0 && S.stamina < 25);
   // write the save at most about once per second (was: coin flip every 0.1 s); no Math.random in the visual layer
   if (msDirty && S.state === 'playing') { if (++flushTick >= 10) { flushTick = 0; missionsFlush(); } } else flushTick = 0;
 }
-let flushTick = 0;
+let flushTick = 0, lowBeatT = 0;
+// v2.3: low stamina also sounds (soft double thump, SFX slider) and buzzes (Vibration switch; off in reduce-motion). Display layer only.
+function lowEnergyCue(on) {
+  if (!on) { lowBeatT = 0; return; }
+  lowBeatT -= 0.1;
+  if (lowBeatT > 0) return;
+  lowBeatT = S.stamina < 12 ? 0.8 : 1.2;
+  sfxLowEnergy();
+  if (!calm()) haptic(S.stamina < 12 ? [14, 60, 14] : 14);
+}
 function updateDebug() {
   if (!FLAG.debug) return;
   const lines = [
@@ -5306,6 +5347,28 @@ function achCheck(run) {
     if (hit) { META.ach[a.id] = dayKey(); S.newAch.push(a.id); }
   }
 }
+// v2.3: progress toward a locked achievement, only where a real counter exists (STATS / saved best score). Numbers only.
+function achProg(a) {
+  if (!a.prog) return null;
+  let p = null;
+  try { p = a.prog(); } catch (e) { return null; }
+  if (!p || !Number.isFinite(p[0]) || !Number.isFinite(p[1]) || p[1] <= 0) return null;
+  const cur = Math.max(0, Math.min(p[0], p[1]));
+  return { ratio: cur / p[1], text: a.dist ? fmtDist(cur) + ' / ' + fmtDist(p[1]) : Math.round(cur) + '/' + p[1] };
+}
+function achProgHtml(a) { const p = achProg(a); return p ? '<em>' + p.text + '</em>' : ''; }
+// Game-over card: the locked achievement that is closest to done, one line.
+function renderOverNext() {
+  const el = $('#oNext');
+  if (!el) return;
+  let best = null, bestA = null;
+  if (S.state === 'over') for (const a of ACH_DEFS) {
+    if (META.ach[a.id]) continue;
+    const p = achProg(a);
+    if (p && p.ratio < 1 && (!best || p.ratio > best.ratio)) { best = p; bestA = a; }
+  }
+  el.textContent = best ? tx('nextAch', { a: bestA[LANG], p: best.text }) : '';
+}
 function renderOverAch() {
   const names = S.newAch.map((id) => ACH_DEFS.find((a) => a.id === id)).filter(Boolean).map((a) => a[LANG]);
   $('#oAch').textContent = S.state === 'over' && names.length ? tx('newAch') + ': ' + names.join(' · ') : '';
@@ -5353,7 +5416,7 @@ function renderNews() {
   $('#newsList').innerHTML = NEWS[LANG].map((t) => '<li>' + t + '</li>').join('');
   const got = ACH_DEFS.filter((a) => META.ach[a.id]).length;
   $('#achCount').textContent = got + '/' + ACH_DEFS.length;
-  $('#achList').innerHTML = ACH_DEFS.map((a) => '<li class="' + (META.ach[a.id] ? 'on' : '') + '"><b>' + (META.ach[a.id] ? ICON.check : '') + a[LANG] + '</b><span>' + a['d' + LANG] + '</span></li>').join('');
+  $('#achList').innerHTML = ACH_DEFS.map((a) => '<li class="' + (META.ach[a.id] ? 'on' : '') + '"><b>' + (META.ach[a.id] ? ICON.check : '') + a[LANG] + '</b><span>' + a['d' + LANG] + '</span>' + (META.ach[a.id] ? '' : achProgHtml(a)) + '</li>').join('');
 }
 let newsOpen = false;
 function openNews() {
